@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background Circle -->
+  <circle cx="256" cy="256" r="240" fill="#2E7D32" stroke="#1B5E20" stroke-width="4"/>
+  
+  <!-- City Skyline -->
+  <rect x="80" y="300" width="40" height="80" fill="#1976D2"/>
+  <rect x="130" y="280" width="35" height="100" fill="#1565C0"/>
+  <rect x="175" y="320" width="30" height="60" fill="#0D47A1"/>
+  <rect x="215" y="290" width="35" height="90" fill="#1976D2"/>
+  <rect x="260" y="270" width="40" height="110" fill="#1565C0"/>
+  <rect x="310" y="310" width="30" height="70" fill="#0D47A1"/>
+  <rect x="350" y="285" width="35" height="95" fill="#1976D2"/>
+  <rect x="395" y="305" width="35" height="75" fill="#1565C0"/>
+  
+  <!-- Speech Bubble -->
+  <ellipse cx="256" cy="180" rx="120" ry="80" fill="#FFF" stroke="#E0E0E0" stroke-width="3"/>
+  
+  <!-- Voice Lines -->
+  <path d="M180 160 Q200 140 220 160" stroke="#4CAF50" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M200 180 Q220 160 240 180" stroke="#66BB6A" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M270 160 Q290 140 310 160" stroke="#4CAF50" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M250 200 Q270 180 290 200" stroke="#66BB6A" stroke-width="5" fill="none" stroke-linecap="round"/>
+  
+  <!-- Microphone Icon -->
+  <ellipse cx="256" cy="180" rx="15" ry="25" fill="#FF5722"/>
+  <rect x="251" y="205" width="10" height="15" fill="#BF360C"/>
+  <line x1="241" y1="225" x2="271" y2="225" stroke="#BF360C" stroke-width="3" stroke-linecap="round"/>
+  
+  <!-- Title Text -->
+  <text x="256" y="420" font-family="Arial, sans-serif" font-size="36" font-weight="bold" text-anchor="middle" fill="#FFF">CIVIC</text>
+  <text x="256" y="460" font-family="Arial, sans-serif" font-size="36" font-weight="bold" text-anchor="middle" fill="#FFF">VOICE</text>
+</svg>

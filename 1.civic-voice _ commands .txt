@@ -1,0 +1,78 @@
+flutter clean
+flutter pub get
+flutter devices
+flutter run -d f586d4f5
+
+
+flutter clean
+flutter pub get
+flutter build apk --release  
+
+flutter build apk --debug
+
+flutter build apk --release --split-per-abi
+
+
+flutter clean
+flutter pub get
+flutter devices
+flutter run -d chrome
+
+
+flutter run -d edge
+
+
+=====================================================
+            CIVICVOICE – DEPARTMENT LOGIN DETAILS
+=====================================================
+
+1) Department: Water Resources
+   Email      : water@civicvoice.com
+   Password   : Anil@6606.
+
+-----------------------------------------------------
+
+2) Department: Transport & Traffic
+   Email      : traffic@civicvoice.com
+   Password   : Anil@6606.
+
+-----------------------------------------------------
+
+3) Department: Health & Sanitation
+   Email      : health@civicvoice.com
+   Password   : Anil@6606.
+
+-----------------------------------------------------
+
+4) Department: Power & Energy
+   Email      : power@civicvoice.com
+   Password   : Anil@6606.
+
+-----------------------------------------------------
+
+5) Department: Law & Order
+   Email      : law@civicvoice.com
+   Password   : Anil@6606.
+
+-----------------------------------------------------
+
+6) Department: Environment
+   Email      : environment@civicvoice.com
+   Password   : Anil@6606.
+
+-----------------------------------------------------
+
+7) Department: Public Works
+   Email      : works@civicvoice.com
+   Password   : Anil@6606.
+
+-----------------------------------------------------
+
+8) Department: Rural & Urban Development
+   Email      : development@civicvoice.com
+   Password   : Anil@6606.
+
+
+
+
+=====================================================

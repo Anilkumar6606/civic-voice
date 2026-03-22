@@ -1,0 +1,13 @@
+flutter clean
+flutter pub get
+flutter devices
+flutter run -d f586d4f5
+
+
+flutter clean
+flutter pub get
+flutter devices
+flutter run -d chrome
+
+
+flutter run -d edge

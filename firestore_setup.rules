@@ -1,0 +1,66 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // =============================================================================
+    // DEVELOPMENT/SETUP RULES - USE ONLY FOR INITIAL ADMIN SETUP
+    // =============================================================================
+    // WARNING: These rules are permissive and should ONLY be used during 
+    // initial setup or development. Replace with secure rules afterward!
+    // =============================================================================
+    
+    // Allow authenticated users to create and manage admins (for setup)
+    match /admins/{adminId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Allow authenticated users to create and manage user profiles (for setup)
+    match /users/{userId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Allow anyone to read reports, authenticated users to create/update
+    match /reports/{reportId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    
+    // Allow authenticated users to manage comments
+    match /reports/{reportId}/comments/{commentId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    
+    // Allow authenticated users to manage notifications
+    match /notifications/{notificationId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Allow anyone to read categories, authenticated users to modify
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    
+    // Allow authenticated users to create feedback
+    match /feedback/{feedbackId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Allow authenticated users to read settings
+    match /settings/{settingId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Deny access to analytics (should be server-side only)
+    match /analytics/{document=**} {
+      allow read, write: if false;
+    }
+    
+    // Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

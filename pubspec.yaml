@@ -1,0 +1,116 @@
+name: civic_voice
+description: "A Hyperlocal Civic Issue Reporting & Resolution Platform"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # UI & Design
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.2.1
+  flutter_staggered_animations: ^1.1.1
+  lottie: ^3.1.2
+  confetti: ^0.7.0
+  shimmer: ^3.0.0
+  fl_chart: ^0.68.0
+  
+  # Supabase Backend
+  supabase_flutter: ^2.7.0
+  
+  # Location & Maps
+  geolocator: ^12.0.0
+  geocoding: ^3.0.0
+  # Flutter Map
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  
+  # Image & Media
+  image_picker: ^1.1.2
+  cached_network_image: ^3.3.1
+  # image_cropper: ^6.0.0  # Temporarily commented out due to web compatibility issues
+  
+  # AI & HTTP
+  http: ^1.2.2
+  dio: ^5.5.0+1
+  
+  # State Management & Utils
+  provider: ^6.1.2
+  shared_preferences: ^2.2.3
+  intl: ^0.19.0
+  uuid: ^4.4.2
+  path_provider: ^2.1.3
+  flutter_dotenv: ^5.1.0
+  
+  # Permissions
+  permission_handler: ^11.3.1
+  
+  # Sharing
+  share_plus: ^10.1.0
+  
+  # URL Launcher
+  url_launcher: ^6.2.1
+  
+  # Offline & Local Storage
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  
+  # Background Processing (temporarily disabled for testing)
+  # workmanager: ^0.5.2
+  
+  # Network Connectivity
+  connectivity_plus: ^5.0.1
+  
+  # Image Processing for Offline
+  image: ^4.1.3
+  
+  # Translation & Multilingual Support
+  translator: ^1.0.0
+  
+  # Speech Recognition & Text-to-Speech
+  speech_to_text: ^7.0.0
+  flutter_tts: ^4.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # The "flutter_lints" package below contains a set of recommended lints to
+  # encourage good coding practices. The lint set provided by the package is
+  # activated in the `analysis_options.yaml` file located at the root of your
+  # package. See that file for information about deactivating specific lint
+  # rules and activating additional ones.
+  flutter_lints: ^5.0.0
+  
+  # App icon generation
+  flutter_launcher_icons: ^0.13.1
+  
+  # Hive code generation
+  hive_generator: ^2.0.1
+  build_runner: ^2.4.7
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - .env
+    - 2.images/civi-voice image.png
+    - assets/images/
+    - assets/animations/
+    - assets/icons/
+
+# Flutter Launcher Icons configuration
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/app_logo.png"
+  min_sdk_android: 21

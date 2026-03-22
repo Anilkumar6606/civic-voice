@@ -1,0 +1,332 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // =============================================================================
+    // CIVIC VOICE FIRESTORE SECURITY RULES
+    // =============================================================================
+    
+    // Helper functions for better security
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isValidUser() {
+      return isAuthenticated() && request.auth.uid != null;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    
+    function isSuperAdmin() {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'superadmin';
+    }
+    
+    function isDepartmentAdmin() {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/department_admins/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/department_admins/$(request.auth.uid)).data.status == 'active';
+    }
+    
+    function getDepartmentAdminData() {
+      return get(/databases/$(database)/documents/department_admins/$(request.auth.uid)).data;
+    }
+    
+    function isAdminOrDepartmentAdmin() {
+      return isAdmin() || isDepartmentAdmin();
+    }
+    
+    function canAccessReportByDepartment(reportData) {
+      return isSuperAdmin() || 
+             isAdmin() || 
+             (isDepartmentAdmin() && 
+              getDepartmentAdminData().department == reportData.category);
+    }
+    
+    function isValidEmail(email) {
+      return email.matches('.*@.*\\..*');
+    }
+    
+    // =============================================================================
+    // USERS COLLECTION
+    // =============================================================================
+    match /users/{userId} {
+      // Users can read their own profile
+      allow read: if isOwner(userId);
+      
+      // Users can create their own profile during registration
+      allow create: if isOwner(userId) && 
+                   isValidEmail(resource.data.email) &&
+                   resource.data.keys().hasAll(['email', 'displayName', 'createdAt']) &&
+                   resource.data.createdAt == request.time;
+      
+      // Users can update their own profile (but not sensitive fields)
+      allow update: if isOwner(userId) && 
+                   !('role' in resource.data.diff(request.resource.data).affectedKeys()) &&
+                   !('isAdmin' in resource.data.diff(request.resource.data).affectedKeys()) &&
+                   !('isBanned' in resource.data.diff(request.resource.data).affectedKeys());
+      
+      // Admins can read all users
+      allow read: if isAdminOrDepartmentAdmin();
+      
+      // Admins can update user ban status and other admin fields
+      allow update: if isAdminOrDepartmentAdmin();
+      
+      // Super admins can delete users
+      allow delete: if isSuperAdmin();
+    }
+    
+    // =============================================================================
+    // ADMINS COLLECTION
+    // =============================================================================
+    match /admins/{adminId} {
+      // Only existing admins can read admin data
+      allow read: if isAdmin();
+      
+      // Only super admins can create new admins
+      allow create: if isSuperAdmin() && 
+                   resource.data.keys().hasAll(['email', 'role', 'permissions', 'createdAt', 'createdBy']) &&
+                   resource.data.createdAt == request.time &&
+                   resource.data.createdBy == request.auth.uid;
+      
+      // Only super admins can update admin roles and permissions
+      allow update: if isSuperAdmin();
+      
+      // Only super admins can delete admins (except themselves)
+      allow delete: if isSuperAdmin() && adminId != request.auth.uid;
+      
+      // SPECIAL RULE: Allow first admin creation (for initial setup)
+      // This allows creating the first admin when no admins exist yet
+      allow create: if request.auth != null && 
+                   adminId == request.auth.uid &&
+                   resource.data.email == request.auth.token.email &&
+                   !exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // =============================================================================
+    // ADMIN REGISTRATION REQUESTS COLLECTION
+    // =============================================================================
+    match /admin_requests/{requestId} {
+      // Authenticated users can create registration requests
+      allow create: if isAuthenticated() && 
+                   resource.data.userId == request.auth.uid &&
+                   resource.data.keys().hasAll(['userId', 'email', 'fullName', 'department', 'requestedRole', 'status', 'createdAt']) &&
+                   resource.data.createdAt == request.time &&
+                   resource.data.status == 'pending';
+      
+      // Users can read their own requests
+      allow read: if isOwner(resource.data.userId);
+      
+      // Super admins can read all requests
+      allow read: if isSuperAdmin();
+      
+      // Super admins can update request status (approve/reject)
+      allow update: if isSuperAdmin() &&
+                   resource.data.diff(request.resource.data).affectedKeys().hasOnly(['status', 'reviewedAt', 'reviewedBy', 'reviewNotes']) &&
+                   request.resource.data.reviewedAt == request.time &&
+                   request.resource.data.reviewedBy == request.auth.uid;
+      
+      // Super admins can delete rejected requests
+      allow delete: if isSuperAdmin() && resource.data.status == 'rejected';
+    }
+
+    // =============================================================================
+    // DEPARTMENT ADMINS COLLECTION
+    // =============================================================================
+    match /department_admins/{adminId} {
+      // Department admins can read their own data
+      allow read: if isOwner(adminId);
+      
+      // Super admins can read all department admin data
+      allow read: if isSuperAdmin();
+      
+      // Only super admins can create department admins (after approval)
+      allow create: if isSuperAdmin() && 
+                   resource.data.keys().hasAll(['userId', 'email', 'fullName', 'department', 'role', 'permissions', 'createdAt', 'createdBy', 'status']) &&
+                   resource.data.createdAt == request.time &&
+                   resource.data.createdBy == request.auth.uid &&
+                   resource.data.status == 'active';
+      
+      // Super admins can update department admin status and permissions
+      allow update: if isSuperAdmin();
+      
+      // Super admins can delete department admins
+      allow delete: if isSuperAdmin();
+    }
+    
+    // =============================================================================
+    // REPORTS COLLECTION
+    // =============================================================================
+    match /reports/{reportId} {
+      // Anyone can read reports (for public visibility)
+      allow read: if true;
+      
+      // Authenticated users can create reports
+      allow create: if isAuthenticated() && 
+                   resource.data.userId == request.auth.uid &&
+                   resource.data.keys().hasAll(['title', 'description', 'category', 'location', 'userId', 'createdAt']) &&
+                   resource.data.createdAt == request.time &&
+                   resource.data.status == 'pending';
+      
+      // Users can update their own reports (only specific fields)
+      allow update: if isOwner(resource.data.userId) && 
+                   resource.data.diff(request.resource.data).affectedKeys().hasOnly(['description', 'updatedAt']) &&
+                   request.resource.data.updatedAt == request.time;
+      
+      // Super admins can update any report
+      allow update: if isSuperAdmin();
+      
+      // Department admins can update reports only from their department category
+      allow update: if isDepartmentAdmin() && 
+                   getDepartmentAdminData().department == resource.data.category;
+      
+      // Users can delete their own reports (only if pending)
+      allow delete: if isOwner(resource.data.userId) && resource.data.status == 'pending';
+      
+      // Super admins can delete any report
+      allow delete: if isSuperAdmin();
+      
+      // Department admins can delete reports from their department category
+      allow delete: if isDepartmentAdmin() && 
+                   getDepartmentAdminData().department == resource.data.category;
+    }
+    
+    // =============================================================================
+    // COMMENTS COLLECTION (subcollection of reports)
+    // =============================================================================
+    match /reports/{reportId}/comments/{commentId} {
+      // Anyone can read comments
+      allow read: if true;
+      
+      // Authenticated users can create comments
+      allow create: if isAuthenticated() && 
+                   resource.data.userId == request.auth.uid &&
+                   resource.data.keys().hasAll(['content', 'userId', 'createdAt']) &&
+                   resource.data.createdAt == request.time;
+      
+      // Users can update their own comments (only content)
+      allow update: if isOwner(resource.data.userId) && 
+                   resource.data.diff(request.resource.data).affectedKeys().hasOnly(['content', 'updatedAt']) &&
+                   request.resource.data.updatedAt == request.time;
+      
+      // Users can delete their own comments
+      allow delete: if isOwner(resource.data.userId);
+      
+      // Admins and department admins can delete any comment
+      allow delete: if isAdminOrDepartmentAdmin();
+    }
+    
+    // =============================================================================
+    // NOTIFICATIONS COLLECTION
+    // =============================================================================
+    match /notifications/{notificationId} {
+      // Users can only read their own notifications
+      allow read: if isOwner(resource.data.userId);
+      
+      // System can create notifications for users
+      allow create: if isAuthenticated() && 
+                   resource.data.keys().hasAll(['userId', 'title', 'message', 'createdAt']) &&
+                   resource.data.createdAt == request.time;
+      
+      // Users can mark their notifications as read
+      allow update: if isOwner(resource.data.userId) && 
+                   resource.data.diff(request.resource.data).affectedKeys().hasOnly(['isRead', 'readAt']) &&
+                   request.resource.data.readAt == request.time;
+      
+      // Users can delete their own notifications
+      allow delete: if isOwner(resource.data.userId);
+      
+      // Admins and department admins can create system-wide notifications
+      allow create: if isAdminOrDepartmentAdmin();
+    }
+    
+    // =============================================================================
+    // ANALYTICS COLLECTION (Admin only)
+    // =============================================================================
+    match /analytics/{document=**} {
+      // Only admins and department admins can read analytics data
+      allow read: if isAdminOrDepartmentAdmin();
+      
+      // Only system can write analytics data
+      allow write: if false; // Analytics should be written server-side only
+    }
+    
+    // =============================================================================
+    // SYSTEM SETTINGS COLLECTION (Super Admin only)
+    // =============================================================================
+    match /settings/{settingId} {
+      // Admins and department admins can read settings
+      allow read: if isAdminOrDepartmentAdmin();
+      
+      // Only super admins can modify settings
+      allow write: if isSuperAdmin();
+    }
+    
+    // =============================================================================
+    // CATEGORIES COLLECTION (Reference data)
+    // =============================================================================
+    match /categories/{categoryId} {
+      // Anyone can read categories
+      allow read: if true;
+      
+      // Only admins and department admins can modify categories
+      allow write: if isAdminOrDepartmentAdmin();
+    }
+    
+    // =============================================================================
+    // FEEDBACK COLLECTION
+    // =============================================================================
+    match /feedback/{feedbackId} {
+      // Authenticated users can create feedback
+      allow create: if isAuthenticated() && 
+                   resource.data.userId == request.auth.uid &&
+                   resource.data.createdAt == request.time;
+      
+      // Users can read their own feedback
+      allow read: if isOwner(resource.data.userId);
+      
+      // Admins and department admins can read all feedback
+      allow read: if isAdminOrDepartmentAdmin();
+      
+      // Admins and department admins can update feedback status
+      allow update: if isAdminOrDepartmentAdmin();
+    }
+    
+    // =============================================================================
+    // DEVELOPMENT/SETUP RULES (REMOVE IN PRODUCTION)
+    // =============================================================================
+    
+    // UNCOMMENT THESE RULES ONLY FOR INITIAL SETUP OR DEVELOPMENT
+    // COMMENT THEM OUT OR DELETE AFTER ADMIN SETUP IS COMPLETE
+    
+    /*
+    // TEMPORARY: Allow admin creation during development
+    match /admins/{adminId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // TEMPORARY: Allow user creation during development  
+    match /users/{userId} {
+      allow read, write: if request.auth != null;
+    }
+    */
+    
+    // =============================================================================
+    // FALLBACK RULE (Deny all other access)
+    // =============================================================================
+    
+    // Deny access to any other collections not explicitly defined
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
